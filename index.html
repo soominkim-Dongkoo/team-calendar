@@ -1790,7 +1790,7 @@
 <!-- 거래처별 매출 추이 팝업 (누적 Top5 > 전체 보기) -->
 <style>
   #cust-pivot-popup {
-    --w-name:124px; --w-month:72px; --w-diff:82px; --w-chg:62px;
+    --w-name:auto; --w-month:72px; --w-diff:82px; --w-chg:62px;
     --cp-head:#f0f2f8; --cp-total:#e4e9f5; --cp-sub:#f6f7fb;
     --cp-accent:#4361ee; --cp-up:#2f855a; --cp-down:#c53030;
   }
@@ -1798,7 +1798,7 @@
 
   #cp-card {
     position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
-    width:fit-content; max-width:calc(100vw - 24px); max-height:calc(100vh - 48px);
+    width:500px; max-width:calc(100vw - 24px); max-height:calc(100vh - 48px);
     background:var(--surface); border-radius:12px; overflow:hidden;
     box-shadow:0 8px 32px rgba(0,0,0,0.2); display:flex; flex-direction:column;
   }
@@ -1814,10 +1814,10 @@
                         border:0; border-radius:6px; background:none; color:var(--text-muted); cursor:pointer; }
   #cp-bar .seg button[aria-pressed="true"] { background:var(--cp-accent); color:#fff; }
 
-  #cp-scroll { overflow:auto; max-height:440px; }
+  #cp-scroll { overflow:auto; max-height:440px; scrollbar-gutter:stable; }
   #cp-table {
     border-collapse:separate; border-spacing:0; font-size:11.5px; table-layout:fixed;
-    width:calc(var(--w-name) + var(--w-month) * 3 + var(--w-diff) + var(--w-chg));
+    width:100%;
   }
   #cust-pivot-popup th, #cust-pivot-popup td { padding:6px 9px; white-space:nowrap; }
   #cp-table thead th { position:sticky; z-index:3; background:var(--cp-head);
