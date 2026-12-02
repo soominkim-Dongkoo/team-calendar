@@ -2338,12 +2338,15 @@
   let cpLoadedFor = null;         // 'YYYY-MM' — 같은 달은 다시 조회하지 않는다
   const CP_TOP = 20;
 
+  // 날짜 팝업(salesFmt)과 같은 기준: 1000만 이상은 억 한 자리, 그 미만만 만 단위.
+  // 표 안이라 '원' 은 떼고 쓴다.
   const cpFmt = v => {
     if (!v) return '-';
     const a = Math.abs(v), s = v < 0 ? '-' : '';
     if (a < 10000) return s + a.toLocaleString();
-    if (a < 100000000) return s + Math.round(a / 10000).toLocaleString() + '만';
-    return s + (a / 100000000).toFixed(2) + '억';
+    const eok = a / 100000000;
+    if (eok >= 0.095) return s + eok.toFixed(1) + '억';   // 0.1억 미만만 만으로
+    return s + Math.round(a / 10000).toLocaleString() + '만';
   };
   const cpPct = r => (r >= 0 ? '+' : '') + (r * 100).toFixed(0) + '%';
   const cpSigned = v => !v ? '-' : (v > 0 ? '+' : '−') + cpFmt(Math.abs(v));
