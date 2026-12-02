@@ -19,3 +19,7 @@ scraper/leave_data.json
 scraper/test_login.py
 
 .vercel
+
+# PyInstaller 빌드 산출물
+sales_uploader/build/
+sales_uploader/dist/
