@@ -2409,9 +2409,12 @@
     const PAGE = 1000;
     let out = [], from = 0;
     while (true) {
+      // 정렬이 없으면 페이지마다 행 순서가 달라져 일부가 중복/누락된다.
+      // 기본키 순으로 고정해야 나눠 받아도 정확하다.
       const { data, error } = await sb.from('sales_customer')
         .select('sale_date,customer_code,customer_name,amount,returns')
         .gte('sale_date', first).lte('sale_date', last)
+        .order('sale_date').order('customer_code')
         .range(from, from + PAGE - 1);
       if (error) throw error;
       if (!data || data.length === 0) break;
@@ -2913,6 +2916,7 @@
       const { data: page } = await sb.from('sales_detail')
         .select('sale_date,product,amount,returns')
         .gte('sale_date', first).lte('sale_date', last)
+        .order('sale_date').order('product')
         .range(from, from + PAGE - 1);
       if (!page || page.length === 0) break;
       detailData.push(...page);
@@ -2926,6 +2930,7 @@
       const { data: page, error } = await sb.from('sales_customer')
         .select('sale_date,customer_name,customer_code,amount,returns')
         .gte('sale_date', first).lte('sale_date', last)
+        .order('sale_date').order('customer_code')
         .range(from, from + PAGE - 1);
       if (error || !page || page.length === 0) break;
       custData.push(...page);
