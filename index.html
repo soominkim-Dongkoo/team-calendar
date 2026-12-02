@@ -2340,6 +2340,9 @@
   async function openCustPivot() {
     const monthKey = `${curYear}-${pad(curMonth + 1)}`;
     document.getElementById('cust-pivot-popup').style.display = '';
+    // 열 때마다 초기화 (품목/거래처 토글과 같은 규칙).
+    // 캐시된 달을 다시 열 때도 적용되어야 하므로 아래 if 블록 밖에 둔다.
+    cpExpanded = false; cpMode = 'cum'; cpSortDir = 'desc';
     if (cpLoadedFor !== monthKey) {
       document.getElementById('cp-scroll').style.display = 'none';
       document.getElementById('cp-foot').style.display = 'none';
@@ -2354,9 +2357,6 @@
       }
       cpData = cpBuild(raw, curYear, curMonth);
       cpLoadedFor = monthKey;
-      cpExpanded = false;
-      cpSortKey = cpData.months[1];   // 직전 완결월 내림차순이 기본
-      cpSortDir = 'desc';
       if (!cpData.rows.length) {
         empty.innerHTML = '이 기간에 거래처 데이터가 없습니다.<br>업로더가 거래처별 집계를 올리기 시작한 뒤부터 표시됩니다.';
         return;
@@ -2365,6 +2365,7 @@
       document.getElementById('cp-scroll').style.display = '';
       document.getElementById('cp-foot').style.display = '';
     }
+    cpSortKey = cpData.months[1];   // 직전 완결월 내림차순이 기본
     cpRender();
   }
 
