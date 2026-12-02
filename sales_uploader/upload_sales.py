@@ -23,6 +23,8 @@ SUPABASE_KEY = 'sb_publishable_4OImNxzBy7jz236aI0TDkg_ye_vLU9L'
 VERCEL_BASE  = 'https://team-calendar-ten.vercel.app'
 
 PRODUCT_COL = 1
+CUSTCODE_COL = 3
+CUSTNAME_COL = 4
 GUBUN_COL   = 5
 DOCNO_COL   = 6
 AMOUNT_COL  = 10
@@ -62,6 +64,9 @@ def parse_rows(rows):
     daily_returns = {}
     product_sales = {}
     product_returns = {}
+    cust_sales = {}
+    cust_returns = {}
+    cust_names = {}
     for row in rows[1:]:
         if not row or len(row) <= AMOUNT_COL:
             continue
@@ -69,6 +74,13 @@ def parse_rows(rows):
         gubun   = row[GUBUN_COL]
         doc_no  = row[DOCNO_COL]
         amount  = row[AMOUNT_COL]
+        # 거래처코드는 엑셀에서 숫자로 들어와 22130.0 처럼 보이므로 정수 문자열로 맞춘다
+        cc_raw = row[CUSTCODE_COL]
+        if isinstance(cc_raw, float) and cc_raw.is_integer():
+            cust_code = str(int(cc_raw))
+        else:
+            cust_code = str(cc_raw or '').strip()
+        cust_name = str(row[CUSTNAME_COL] or '').strip()
         if not doc_no or amount is None:
             continue
         ds = ''.join(c for c in str(doc_no) if c.isdigit())[:8]
@@ -77,12 +89,19 @@ def parse_rows(rows):
         date_str = f"{ds[:4]}-{ds[4:6]}-{ds[6:8]}"
         amt = abs(float(amount))
         key = (date_str, product)
+        ckey = (date_str, cust_code)
+        if cust_code and cust_name:
+            cust_names[cust_code] = cust_name
         if str(gubun).strip() == '반품':
             daily_returns[date_str] = daily_returns.get(date_str, 0) + amt
             product_returns[key] = product_returns.get(key, 0) + amt
+            if cust_code:
+                cust_returns[ckey] = cust_returns.get(ckey, 0) + amt
         else:
             daily_sales[date_str] = daily_sales.get(date_str, 0) + amt
             product_sales[key] = product_sales.get(key, 0) + amt
+            if cust_code:
+                cust_sales[ckey] = cust_sales.get(ckey, 0) + amt
     all_dates = set(list(daily_sales.keys()) + list(daily_returns.keys()))
     daily = [
         {'sale_date': d, 'amount': round(daily_sales.get(d, 0)), 'returns': round(daily_returns.get(d, 0))}
@@ -94,10 +113,16 @@ def parse_rows(rows):
          'amount': round(product_sales.get(k, 0)), 'returns': round(product_returns.get(k, 0))}
         for k in all_keys
     ]
-    return daily, detail
+    cust_keys = set(list(cust_sales.keys()) + list(cust_returns.keys()))
+    customers = [
+        {'sale_date': k[0], 'customer_code': k[1], 'customer_name': cust_names.get(k[1], ''),
+         'amount': round(cust_sales.get(k, 0)), 'returns': round(cust_returns.get(k, 0))}
+        for k in cust_keys
+    ]
+    return daily, detail, customers
 
 
-def upload_to_supabase(records, detail):
+def upload_to_supabase(records, detail, customers=None):
     headers = {
         'apikey': SUPABASE_KEY,
         'Authorization': f'Bearer {SUPABASE_KEY}',
@@ -121,11 +146,18 @@ def upload_to_supabase(records, detail):
             data=body, headers={**headers, 'Prefer': 'return=minimal'}, method='POST')
         urllib.request.urlopen(req, timeout=30)
 
+    def insert_chunked(table, rows, size=2000):
+        for i in range(0, len(rows), size):
+            insert(table, rows[i:i + size])
+
     delete('sales_data')
     insert('sales_data', records)
     if detail:
         delete('sales_detail')
-        insert('sales_detail', detail)
+        insert_chunked('sales_detail', detail)
+    if customers:
+        delete('sales_customer')
+        insert_chunked('sales_customer', customers)
 
 
 class App(tk.Tk):
@@ -217,7 +249,7 @@ class App(tk.Tk):
             n = len(rows) if rows else 0
             self._set_status(f"데이터 파싱 중... (총 {n}행)", MUTED)
             self.update()
-            records, detail = parse_rows(rows)
+            records, detail, customers = parse_rows(rows)
             if not records:
                 self._done(False, "데이터를 찾을 수 없습니다. 파일 형식을 확인하세요.")
                 return
@@ -240,7 +272,7 @@ class App(tk.Tk):
                 except Exception:
                     pass
 
-            upload_to_supabase(records, detail)
+            upload_to_supabase(records, detail, customers)
 
             # 오늘 값이 실제 변경됐을 때만 알림 발송
             if today_recs:

@@ -1687,9 +1687,16 @@
 <!-- Sales 날짜 팝업 -->
 <div id="sales-day-popup" style="display:none; position:fixed; inset:0; z-index:300; background:rgba(0,0,0,0.35);" onclick="closeSalesDayPopup()">
   <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:var(--surface); border-radius:12px; padding:20px 24px; width:320px; max-height:calc(100vh - 48px); overflow-y:auto; box-shadow:0 8px 32px rgba(0,0,0,0.2);" onclick="event.stopPropagation()">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-      <span id="sales-popup-date" style="font-size:15px; font-weight:700; color:var(--text-primary)"></span>
-      <button onclick="closeSalesDayPopup()" style="border:none; background:none; font-size:18px; cursor:pointer; color:var(--text-muted); line-height:1;">×</button>
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:14px;">
+      <span id="sales-popup-date" style="font-size:15px; font-weight:700; color:var(--text-primary); white-space:nowrap; flex:0 0 auto;"></span>
+      <span id="top5-seg-wrap" style="flex:0 0 auto; display:flex; align-items:center; gap:4px;">
+        <div id="top5-seg" role="group" aria-label="Top5 기준" style="background:var(--toggle-bg); border:1px solid var(--border); border-radius:8px; padding:2px; gap:2px;">
+          <button id="top5-seg-product" aria-pressed="true" onclick="setTop5Mode('product')">품목</button>
+          <button id="top5-seg-customer" aria-pressed="false" onclick="setTop5Mode('customer')">거래처</button>
+        </div>
+        <button id="cp-open-link" onclick="openCustPivot()" style="font:inherit; font-size:10px; font-weight:600; color:#4361ee; background:none; border:0; padding:0 2px; cursor:pointer; white-space:nowrap; flex:0 0 auto; display:none;">자세히 보기 ›</button>
+      </span>
+      <button onclick="closeSalesDayPopup()" style="border:none; background:none; font-size:18px; cursor:pointer; color:var(--text-muted); line-height:1; margin-left:auto;">×</button>
     </div>
     <div style="display:flex; flex-direction:column; gap:0;">
       <!-- 당일 섹션 헤더 -->
@@ -1719,12 +1726,12 @@
       <!-- 당일 > 당일 Top5 품목 ▼ -->
       <div id="sales-popup-top5" style="padding-top:8px; display:none;">
         <div onclick="toggleTop5()" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer; user-select:none; padding:2px 0;">
-          <span style="font-size:12px; font-weight:600; color:var(--text-muted);">당일 Top5 품목</span>
+          <span style="font-size:12px; font-weight:600; color:var(--text-muted);">당일 Top5 <span id="top5-label-day">품목</span></span>
           <span id="sales-popup-top5-arrow" style="font-size:11px; color:var(--text-muted);">▼</span>
         </div>
         <div id="sales-popup-top5-list" style="max-height:0; overflow:hidden; transition:max-height 0.35s ease-in-out;">
           <div id="sales-popup-top5-grid" style="display:grid; grid-template-columns:1fr 58px 58px; gap:3px 8px; padding-top:8px;">
-            <span style="font-size:11px; color:var(--text-muted); padding-bottom:4px; border-bottom:1px solid var(--border);">품명</span>
+            <span id="top5-hdr-day" style="font-size:11px; color:var(--text-muted); padding-bottom:4px; border-bottom:1px solid var(--border);">품명</span>
             <span style="font-size:11px; color:var(--text-muted); text-align:right; padding-bottom:4px; border-bottom:1px solid var(--border);">당일</span>
             <span id="sales-popup-top5-cumul-hdr" style="font-size:11px; color:var(--text-muted); text-align:right; padding-bottom:4px; border-bottom:1px solid var(--border);">누적</span>
           </div>
@@ -1758,18 +1765,141 @@
         <!-- 누적 > 누적 Top5 품목 ▼ -->
         <div id="sales-popup-cumul5" style="padding-top:8px; display:none;">
           <div onclick="toggleCumul5()" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer; user-select:none; padding:2px 0;">
-            <span style="font-size:12px; font-weight:600; color:var(--text-muted);">누적 Top5 품목</span>
+            <span style="font-size:12px; font-weight:600; color:var(--text-muted);">누적 Top5 <span id="top5-label-cum">품목</span></span>
             <span id="sales-popup-cumul5-arrow" style="font-size:11px; color:var(--text-muted);">▼</span>
           </div>
           <div id="sales-popup-cumul5-list" style="max-height:0; overflow:hidden; transition:max-height 0.35s ease-in-out;">
             <div id="sales-popup-cumul5-grid" style="display:grid; grid-template-columns:1fr 58px 58px; gap:3px 8px; padding-top:8px;">
-              <span style="font-size:11px; color:var(--text-muted); padding-bottom:4px; border-bottom:1px solid var(--border);">품명</span>
+              <span id="top5-hdr-cum" style="font-size:11px; color:var(--text-muted); padding-bottom:4px; border-bottom:1px solid var(--border);">품명</span>
               <span style="font-size:11px; color:var(--text-muted); text-align:right; padding-bottom:4px; border-bottom:1px solid var(--border);">당일</span>
               <span style="font-size:11px; color:var(--text-muted); text-align:right; padding-bottom:4px; border-bottom:1px solid var(--border);">누적</span>
             </div>
           </div>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  #top5-seg { display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr; }
+  #top5-seg button { font:inherit; font-size:10.5px; font-weight:600; padding:3px 7px;
+                     border:0; border-radius:6px; background:none; color:var(--text-muted); cursor:pointer; }
+  #top5-seg button[aria-pressed="true"] { background:#4361ee; color:#fff; }
+</style>
+<!-- 거래처별 매출 추이 팝업 (누적 Top5 > 전체 보기) -->
+<style>
+  #cust-pivot-popup {
+    --w-name:124px; --w-month:72px; --w-diff:82px; --w-chg:62px;
+    --cp-head:#f0f2f8; --cp-total:#e4e9f5; --cp-sub:#f6f7fb;
+    --cp-accent:#4361ee; --cp-up:#2f855a; --cp-down:#c53030;
+  }
+  /* 모바일은 거래처 열이 sticky 라 좁혀야 숫자 열이 보인다 */
+  @media (max-width: 560px) {
+    #cust-pivot-popup { --w-name:92px; --w-month:62px; --w-diff:72px; --w-chg:54px; }
+    #cust-pivot-popup th, #cust-pivot-popup td { padding:6px 7px; }
+    #cp-scroll { max-height:360px; }
+  }
+  body.simulate-mobile #cust-pivot-popup { --w-name:92px; --w-month:62px; --w-diff:72px; --w-chg:54px; }
+  body.simulate-mobile #cust-pivot-popup th, body.simulate-mobile #cust-pivot-popup td { padding:6px 7px; }
+  body.simulate-mobile #cp-scroll { max-height:360px; }
+
+  #cp-card {
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:fit-content; max-width:calc(100vw - 24px); max-height:calc(100vh - 48px);
+    background:var(--surface); border-radius:12px; overflow:hidden;
+    box-shadow:0 8px 32px rgba(0,0,0,0.2); display:flex; flex-direction:column;
+  }
+  #cp-head { display:flex; align-items:center; justify-content:space-between; gap:10px;
+             padding:14px 16px 11px; border-bottom:1px solid var(--border); }
+  #cp-bar  { display:flex; align-items:center; justify-content:space-between; gap:10px;
+             flex-wrap:wrap; padding:10px 16px; border-bottom:1px solid var(--border); }
+  /* 라벨 길이가 달라도(누적 vs 동일 W.D) 두 칸을 같은 폭으로 — 넓은 쪽 기준 */
+  #cp-bar .seg { display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr;
+                 background:var(--cp-sub); border:1px solid var(--border);
+                 border-radius:8px; padding:2px; gap:2px; }
+  #cp-bar .seg button { font:inherit; font-size:11.5px; font-weight:600; padding:4px 13px;
+                        border:0; border-radius:6px; background:none; color:var(--text-muted); cursor:pointer; }
+  #cp-bar .seg button[aria-pressed="true"] { background:var(--cp-accent); color:#fff; }
+
+  #cp-scroll { overflow:auto; max-height:440px; }
+  #cp-table {
+    border-collapse:separate; border-spacing:0; font-size:11.5px; table-layout:fixed;
+    width:calc(var(--w-name) + var(--w-month) * 3 + var(--w-diff) + var(--w-chg));
+  }
+  #cust-pivot-popup th, #cust-pivot-popup td { padding:6px 9px; white-space:nowrap; }
+  #cp-table thead th { position:sticky; z-index:3; background:var(--cp-head);
+                       font-weight:600; color:var(--text-muted); text-align:right; }
+  #cp-table thead th:first-child { text-align:left; left:0; z-index:4; overflow:hidden; text-overflow:ellipsis; }
+  #cp-table thead tr.cols th { top:0; vertical-align:middle; text-align:center;
+                               border-left:1px solid var(--border); }
+  #cp-table thead tr.cols th:first-child { border-left:0; }
+  /* 합계 줄의 top 은 JS 가 머리글 실측값으로 넣는다 */
+  #cp-table thead tr.total th { top:49px; height:29px; text-align:right; font-weight:700;
+                                color:var(--text-primary); font-variant-numeric:tabular-nums;
+                                background:var(--cp-total); border-bottom:1px solid var(--border); }
+  #cp-table thead tr.total th:first-child { text-align:left; color:var(--text-secondary); font-weight:600; }
+  #cp-table thead tr.total th.cur { color:var(--cp-accent); }
+  /* 증감액·증감율을 한 칸으로 묶고 그 안에서 위아래로 나눈다 */
+  #cp-table th.grp2 { padding:0; }
+  #cp-table th.grp2 .sup { display:block; text-align:center; font-weight:600; color:var(--text-muted);
+                           padding:4px 0 5px; border-bottom:1px solid var(--border); }
+  #cp-table th.grp2 .subs { display:flex; width:100%; }
+  #cp-table th.grp2 .subs button { box-sizing:border-box; text-align:center; padding:4px 0 3px; }
+  /* 첫 칸은 셀 왼쪽 테두리 1px 을 빼야 아래 열 경계와 맞는다 */
+  #cp-table th.grp2 .subs button:first-child { flex:0 0 calc(var(--w-diff) - 1px); }
+  #cp-table th.grp2 .subs button:last-child  { flex:0 0 var(--w-chg); }
+  #cp-table th.grp2 .subs button + button { border-left:1px solid var(--border); }
+  #cp-table th.sep, #cp-table td.sep { border-left:1px solid var(--border); }
+  #cp-table th button { font:inherit; font-weight:600; color:inherit; background:none;
+                        border:0; padding:0; cursor:pointer; }
+  #cp-table th button[data-dir]::after { content:" \2193"; font-size:10px; color:var(--cp-accent); }
+  #cp-table th button[data-dir="asc"]::after { content:" \2191"; }
+  #cp-table tbody td { border-bottom:1px solid var(--border); text-align:right;
+                       font-variant-numeric:tabular-nums; }
+  #cp-table tbody td:first-child { position:sticky; left:0; z-index:2; background:var(--surface);
+                                   text-align:left; color:var(--text-muted);
+                                   overflow:hidden; text-overflow:ellipsis; }
+  #cp-table tbody tr:hover td, #cp-table tbody tr:hover td:first-child { background:var(--hover); }
+  #cp-table td.cur { color:var(--cp-accent); font-weight:600; }
+  #cp-table td.chg { font-weight:600; }
+  #cust-pivot-popup .up { color:var(--cp-up); }
+  #cust-pivot-popup .down { color:var(--cp-down); }
+  #cust-pivot-popup .flat { color:var(--text-faint); }
+  #cp-foot { padding:10px 16px 12px; border-top:1px solid var(--border);
+             display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  #cp-more { font:inherit; font-size:11.5px; font-weight:600; color:var(--cp-accent);
+             background:var(--cp-sub); border:1px solid var(--border); border-radius:7px;
+             padding:5px 14px; cursor:pointer; }
+  #cp-empty { padding:28px 16px; font-size:12px; color:var(--text-muted); text-align:center; line-height:1.7; }
+</style>
+<div id="cust-pivot-popup" style="display:none; position:fixed; inset:0; z-index:320; background:rgba(0,0,0,0.35);" onclick="closeCustPivot()">
+  <div id="cp-card" onclick="event.stopPropagation()">
+    <div id="cp-head">
+      <span style="font-size:13.5px; font-weight:700; color:var(--text-primary);">거래처별 매출 추이</span>
+      <button onclick="closeCustPivot()" style="border:none; background:none; font-size:18px; cursor:pointer; color:var(--text-muted); line-height:1;">&times;</button>
+    </div>
+    <div id="cp-bar">
+      <div class="seg" role="group" aria-label="비교 기준">
+        <button id="cp-m-cum" aria-pressed="true" onclick="setCustPivotMode('cum')">누적</button>
+        <button id="cp-m-wd" aria-pressed="false" onclick="setCustPivotMode('wd')">동일 W.D</button>
+      </div>
+      <span id="cp-basis" style="font-size:11.5px; color:var(--text-faint);"></span>
+    </div>
+    <div id="cp-scroll">
+      <table id="cp-table">
+        <colgroup id="cp-cols"></colgroup>
+        <thead>
+          <tr class="cols" id="cp-thead"></tr>
+          <tr class="total" id="cp-ttotal"></tr>
+        </thead>
+        <tbody id="cp-tbody"></tbody>
+      </table>
+    </div>
+    <div id="cp-empty" style="display:none;"></div>
+    <div id="cp-foot">
+      <span id="cp-count" style="font-size:11.5px; color:var(--text-faint);"></span>
+      <button id="cp-more" onclick="toggleCustPivotMore()"></button>
     </div>
   </div>
 </div>
@@ -2005,6 +2135,10 @@
   let salesData = {};
   let returnsData = {};
   let salesDetailData = {}; // { dateStr: [{product, amount, returns}] }
+  let salesCustomerData = {}; // { dateStr: [{name, amount, returns}] }
+  let top5Mode = 'product';   // 'product' | 'customer' — 당일·누적 Top5 공통 기준
+  try { top5Mode = localStorage.getItem('salesTop5Mode') || 'product'; } catch (e) {}
+  let _t5Date = null, _t5HasPrior = false;   // 토글 시 다시 그리기 위해 보관
   let salesDisplayState = { daily: true, cumulative: true };
 
   // 매출 예측 데이터 (forecast_* 테이블)
@@ -2018,11 +2152,20 @@
     renderGrid(curYear, curMonth, []);
   }
 
+  // 음수도 다루므로 부호를 따로 떼어 쓴다 (거래처는 반품으로 당일이 음수가 될 수 있다)
+  const salesFmt = v => {
+    if (!v) return '-';
+    const a = Math.abs(v), sg = v < 0 ? '-' : '';
+    if (a < 10000) return sg + a.toLocaleString() + '원';
+    if (a < 10000000) return sg + Math.round(a / 10000).toLocaleString() + '만원';
+    return sg + (a / 100000000).toFixed(1) + '억';
+  };
+
   function openSalesDayPopup(dateStr) {
     const sales = salesData[dateStr] || 0;
     const ret   = returnsData[dateStr] || 0;
     const net   = sales - ret;
-    const fmt = v => v === 0 ? '-' : v < 10000 ? v.toLocaleString() + '원' : v < 10000000 ? Math.round(v / 10000).toLocaleString() + '만원' : (v / 100000000).toFixed(1) + '억';
+    const fmt = salesFmt;
     const [y, m, d] = dateStr.split('-');
     document.getElementById('sales-popup-date').textContent = `${parseInt(m)}월 ${parseInt(d)}일`;
 
@@ -2056,74 +2199,330 @@
       cumulSection.style.display = 'none';
     }
 
-    const top5Wrap = document.getElementById('sales-popup-top5');
-    const details = salesDetailData[dateStr];
-    if (details && details.length) {
-      // 당일 Top5 (당일 기준 정렬)
-      const sorted = [...details]
-        .map(r => ({ product: r.product, net: (r.amount || 0) - (r.returns || 0) }))
-        .sort((a, b) => b.net - a.net)
-        .slice(0, 5);
-      // 품목별 누적
-      const cumulative = {};
-      Object.entries(salesDetailData).forEach(([dk, rows]) => {
-        if (dk.slice(0, 7) === monthPrefix && dk <= dateStr)
-          rows.forEach(r => { cumulative[r.product] = (cumulative[r.product] || 0) + (r.amount || 0) - (r.returns || 0); });
-      });
-      // 당일 Top5 그리드: 당일=파란색, 누적=검정
-      const grid = document.getElementById('sales-popup-top5-grid');
-      document.getElementById('sales-popup-top5-cumul-hdr').style.visibility = hasPrior ? '' : 'hidden';
-      while (grid.children.length > 3) grid.removeChild(grid.lastChild);
-      sorted.forEach(r => {
-        const name = document.createElement('span');
-        name.style.cssText = 'font-size:11px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;';
-        name.textContent = r.product;
-        const day = document.createElement('span');
-        day.style.cssText = 'font-size:11px; font-weight:600; color:#4361ee; text-align:right;';
-        day.textContent = fmt(r.net);
-        const cum = document.createElement('span');
-        cum.style.cssText = `font-size:11px; font-weight:600; color:var(--text-primary); text-align:right; visibility:${hasPrior ? 'visible' : 'hidden'};`;
-        cum.textContent = fmt(cumulative[r.product] || 0);
-        grid.append(name, day, cum);
-      });
-      document.getElementById('sales-popup-top5-list').style.maxHeight = '0';
-      document.getElementById('sales-popup-top5-arrow').textContent = '▼';
-      top5Wrap.style.display = '';
-
-      // 누적 Top5 (누적 기준 정렬): 당일=검정, 누적=파란색
-      const cumul5Wrap = document.getElementById('sales-popup-cumul5');
-      if (hasPrior) {
-        const cumul5Grid = document.getElementById('sales-popup-cumul5-grid');
-        while (cumul5Grid.children.length > 3) cumul5Grid.removeChild(cumul5Grid.lastChild);
-        const dayMap = {};
-        (salesDetailData[dateStr] || []).forEach(r => { dayMap[r.product] = (r.amount || 0) - (r.returns || 0); });
-        const sortedCumul = Object.entries(cumulative)
-          .map(([product, net]) => ({ product, net }))
-          .sort((a, b) => b.net - a.net)
-          .slice(0, 5);
-        sortedCumul.forEach(r => {
-          const name = document.createElement('span');
-          name.style.cssText = 'font-size:11px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;';
-          name.textContent = r.product;
-          const day = document.createElement('span');
-          day.style.cssText = 'font-size:11px; font-weight:600; color:var(--text-primary); text-align:right;';
-          day.textContent = fmt(dayMap[r.product] || 0);
-          const val = document.createElement('span');
-          val.style.cssText = 'font-size:11px; font-weight:600; color:#4361ee; text-align:right;';
-          val.textContent = fmt(r.net);
-          cumul5Grid.append(name, day, val);
-        });
-        document.getElementById('sales-popup-cumul5-list').style.maxHeight = '0';
-        document.getElementById('sales-popup-cumul5-arrow').textContent = '▼';
-        cumul5Wrap.style.display = '';
-      } else {
-        cumul5Wrap.style.display = 'none';
-      }
-    } else {
-      top5Wrap.style.display = 'none';
-    }
+    _t5Date = dateStr; _t5HasPrior = hasPrior;
+    renderTop5();
 
     document.getElementById('sales-day-popup').style.display = '';
+  }
+
+  // ── 당일/누적 Top5 — 품목 · 거래처 공통 렌더러 ─────────────────────────────
+  // 두 모드의 데이터 모양이 달라서(product / name) 여기서 {name, net} 으로 맞춘다.
+  function top5Rows(dateStr) {
+    const src = top5Mode === 'customer' ? salesCustomerData : salesDetailData;
+    const key = top5Mode === 'customer' ? 'name' : 'product';
+    const prefix = dateStr.slice(0, 7);
+    const day = (src[dateStr] || []).map(r => ({ name: r[key], net: (r.amount || 0) - (r.returns || 0) }));
+    const cumMap = {};
+    Object.entries(src).forEach(([dk, rows]) => {
+      if (dk.slice(0, 7) === prefix && dk <= dateStr)
+        rows.forEach(r => { cumMap[r[key]] = (cumMap[r[key]] || 0) + (r.amount || 0) - (r.returns || 0); });
+    });
+    return { day, cumMap };
+  }
+
+  function setTop5Mode(m) {
+    top5Mode = m;
+    try { localStorage.setItem('salesTop5Mode', m); } catch (e) {}
+    if (_t5Date) renderTop5();
+  }
+
+  function renderTop5() {
+    const dateStr = _t5Date, hasPrior = _t5HasPrior;
+    const fmt = salesFmt;
+    const label = top5Mode === 'customer' ? '거래처' : '품목';
+    document.getElementById('top5-label-day').textContent = label;
+    document.getElementById('top5-label-cum').textContent = label;
+    document.getElementById('top5-hdr-day').textContent = top5Mode === 'customer' ? '거래처' : '품명';
+    document.getElementById('top5-hdr-cum').textContent = top5Mode === 'customer' ? '거래처' : '품명';
+    document.getElementById('top5-seg-product').setAttribute('aria-pressed', top5Mode === 'product');
+    document.getElementById('top5-seg-customer').setAttribute('aria-pressed', top5Mode === 'customer');
+    // 거래처 3개월 추이는 거래처 모드에서만 의미가 있다
+    document.getElementById('cp-open-link').style.display = top5Mode === 'customer' ? '' : 'none';
+
+    // 토글 자체는 품목 데이터가 있으면 보여준다 (거래처가 비어 있어도 되돌아올 수 있게)
+    const top5Wrap = document.getElementById('sales-popup-top5');
+    const segWrap = document.getElementById('top5-seg-wrap');
+    if (!(salesDetailData[dateStr] || []).length) {
+      top5Wrap.style.display = 'none'; segWrap.style.display = 'none';
+      document.getElementById('cp-open-link').style.display = 'none';
+      return;
+    }
+    top5Wrap.style.display = ''; segWrap.style.display = '';
+
+    const { day, cumMap } = top5Rows(dateStr);
+
+    // 거래처 모드인데 아직 집계가 올라오지 않은 경우
+    const missing = top5Mode === 'customer' && day.length === 0;
+
+    // 이름 / 당일 / 누적 세 칸을 한 줄로 붙인다. emphasis 쪽을 파란색으로.
+    const fillGrid = (gridId, rows, emphasis, showCum) => {
+      const g = document.getElementById(gridId);
+      while (g.children.length > 3) g.removeChild(g.lastChild);
+      if (missing) {
+        const note = document.createElement('span');
+        note.style.cssText = 'grid-column:1/-1; font-size:11px; color:var(--text-faint); padding:8px 0 2px; text-align:center;';
+        note.textContent = '거래처별 집계가 아직 없습니다';
+        g.appendChild(note);
+        return;
+      }
+      rows.forEach(r => {
+        const name = document.createElement('span');
+        name.style.cssText = 'font-size:11px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;';
+        name.textContent = r.name; name.title = r.name;
+        const dayEl = document.createElement('span');
+        // 거래처는 반품 때문에 당일이 음수가 될 수 있다 → 빨간색으로 구분
+        const dayColor = r.net < 0 ? '#fc8181' : emphasis === 'day' ? '#4361ee' : 'var(--text-primary)';
+        dayEl.style.cssText = `font-size:11px; font-weight:600; color:${dayColor}; text-align:right;`;
+        dayEl.textContent = fmt(r.net);
+        const cumEl = document.createElement('span');
+        const cumColor = emphasis === 'cum' ? '#4361ee' : 'var(--text-primary)';
+        cumEl.style.cssText = `font-size:11px; font-weight:600; color:${cumColor}; text-align:right; visibility:${showCum ? 'visible' : 'hidden'};`;
+        cumEl.textContent = fmt(r.cum);
+        g.append(name, dayEl, cumEl);
+      });
+    };
+
+    // 당일 Top5 — 당일 기준 내림차순, 당일 강조
+    const dayTop = [...day].sort((a, b) => b.net - a.net).slice(0, 5)
+      .map(r => ({ name: r.name, net: r.net, cum: cumMap[r.name] || 0 }));
+    document.getElementById('sales-popup-top5-cumul-hdr').style.visibility = hasPrior ? '' : 'hidden';
+    fillGrid('sales-popup-top5-grid', dayTop, 'day', hasPrior);
+    document.getElementById('sales-popup-top5-list').style.maxHeight = '0';
+    document.getElementById('sales-popup-top5-arrow').textContent = '▼';
+
+    // 누적 Top5 — 누적 기준 내림차순, 누적 강조
+    const cumul5Wrap = document.getElementById('sales-popup-cumul5');
+    if (!hasPrior) { cumul5Wrap.style.display = 'none'; return; }
+    const dayMap = {};
+    day.forEach(r => { dayMap[r.name] = r.net; });
+    const cumTop = Object.entries(cumMap)
+      .map(([name, cum]) => ({ name, cum, net: dayMap[name] || 0 }))
+      .sort((a, b) => b.cum - a.cum).slice(0, 5);
+    fillGrid('sales-popup-cumul5-grid', cumTop, 'cum', true);
+    document.getElementById('sales-popup-cumul5-list').style.maxHeight = '0';
+    document.getElementById('sales-popup-cumul5-arrow').textContent = '▼';
+    cumul5Wrap.style.display = '';
+  }
+
+  // ── 거래처별 매출 추이 (누적 Top5 > 전체 보기) ────────────────────────────
+  let cpData = null;              // {months, current, wdCount, rows}
+  let cpMode = 'cum', cpExpanded = false, cpSortKey = null, cpSortDir = 'desc';
+  let cpLoadedFor = null;         // 'YYYY-MM' — 같은 달은 다시 조회하지 않는다
+  const CP_TOP = 20;
+
+  const cpFmt = v => {
+    if (!v) return '-';
+    const a = Math.abs(v), s = v < 0 ? '-' : '';
+    if (a < 10000) return s + a.toLocaleString();
+    if (a < 100000000) return s + Math.round(a / 10000).toLocaleString() + '만';
+    return s + (a / 100000000).toFixed(2) + '억';
+  };
+  const cpPct = r => (r >= 0 ? '+' : '') + (r * 100).toFixed(0) + '%';
+  const cpSigned = v => !v ? '-' : (v > 0 ? '+' : '−') + cpFmt(Math.abs(v));
+  const cpCls = r => (r === null || Math.abs(r) < 0.005) ? 'flat' : r >= 0 ? 'up' : 'down';
+  const cpLabel = m => Number(m.slice(5, 7)) + '월';
+  const cpVal = (row, m) => (cpMode === 'wd' ? row.wd : row.full)[m] || 0;
+
+  async function openCustPivot() {
+    const monthKey = `${curYear}-${pad(curMonth + 1)}`;
+    document.getElementById('cust-pivot-popup').style.display = '';
+    if (cpLoadedFor !== monthKey) {
+      document.getElementById('cp-scroll').style.display = 'none';
+      document.getElementById('cp-foot').style.display = 'none';
+      const empty = document.getElementById('cp-empty');
+      empty.style.display = ''; empty.textContent = '불러오는 중…';
+      let raw;
+      try {
+        raw = await cpFetch(curYear, curMonth);
+      } catch (e) {
+        empty.textContent = '데이터를 불러오지 못했습니다.';
+        return;
+      }
+      cpData = cpBuild(raw, curYear, curMonth);
+      cpLoadedFor = monthKey;
+      cpExpanded = false;
+      cpSortKey = cpData.months[1];   // 직전 완결월 내림차순이 기본
+      cpSortDir = 'desc';
+      if (!cpData.rows.length) {
+        empty.innerHTML = '이 기간에 거래처 데이터가 없습니다.<br>업로더가 거래처별 집계를 올리기 시작한 뒤부터 표시됩니다.';
+        return;
+      }
+      empty.style.display = 'none';
+      document.getElementById('cp-scroll').style.display = '';
+      document.getElementById('cp-foot').style.display = '';
+    }
+    cpRender();
+  }
+
+  function closeCustPivot() {
+    document.getElementById('cust-pivot-popup').style.display = 'none';
+  }
+
+  function setCustPivotMode(m) { cpMode = m; if (cpData) cpRender(); }
+  function toggleCustPivotMore() { cpExpanded = !cpExpanded; cpRender(); }
+
+  // 서버 max-rows 제한 우회를 위해 페이지네이션 (sales_detail 과 같은 방식)
+  async function cpFetch(year, month) {
+    const s = new Date(year, month - 2, 1);
+    const first = `${s.getFullYear()}-${pad(s.getMonth() + 1)}-01`;
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    const last = `${year}-${pad(month + 1)}-${pad(lastDay)}`;
+    const PAGE = 1000;
+    let out = [], from = 0;
+    while (true) {
+      const { data, error } = await sb.from('sales_customer')
+        .select('sale_date,customer_code,customer_name,amount,returns')
+        .gte('sale_date', first).lte('sale_date', last)
+        .range(from, from + PAGE - 1);
+      if (error) throw error;
+      if (!data || data.length === 0) break;
+      out.push(...data);
+      if (data.length < PAGE) break;
+      from += PAGE;
+    }
+    return out;
+  }
+
+  function cpBuild(raw, year, month) {
+    const months = [];
+    for (let k = 2; k >= 0; k--) {
+      const d = new Date(year, month - k, 1);
+      months.push(`${d.getFullYear()}-${pad(d.getMonth() + 1)}`);
+    }
+    const cur = months[2];
+    const dayset = {}; months.forEach(m => dayset[m] = new Set());
+    const byCode = new Map();
+    raw.forEach(r => {
+      const mk = r.sale_date.slice(0, 7);
+      if (!dayset[mk]) return;
+      dayset[mk].add(r.sale_date);
+      let e = byCode.get(r.customer_code);
+      if (!e) { e = { code: r.customer_code, name: r.customer_code, days: {} }; byCode.set(r.customer_code, e); }
+      if (r.customer_name) e.name = r.customer_name;
+      e.days[r.sale_date] = (e.days[r.sale_date] || 0) + (r.amount || 0) - (r.returns || 0);
+    });
+    const days = {}; months.forEach(m => days[m] = [...dayset[m]].sort());
+    const N = days[cur].length;   // 진행중인 달의 영업일 수 = 동일 W.D 비교 기준
+    // 당월이 마감됐으면 앞에서 N일만 자르면 안 된다.
+    // 월별 영업일수가 달라(12월 18일 · 11월 21일) 다른 달이 뒤쪽을 잃기 때문.
+    const curMeta = fcMonthMeta[`${year}-${month + 1}`];
+    const monthDone = !!(curMeta && curMeta.totalWd && N >= curMeta.totalWd);
+    const rows = [...byCode.values()].map(e => {
+      const full = {}, wd = {};
+      months.forEach(m => {
+        full[m] = days[m].reduce((a, d) => a + (e.days[d] || 0), 0);
+        wd[m]   = monthDone ? full[m]
+                            : days[m].slice(0, N).reduce((a, d) => a + (e.days[d] || 0), 0);
+      });
+      return { code: e.code, name: e.name, full, wd };
+    });
+    return { months, current: cur, wdCount: N, monthDone, rows };
+  }
+
+  function cpSorted() {
+    const PREV = cpData.months[1], CUR = cpData.current;
+    const pick = r => cpSortKey === 'chg' ? (cpVal(r, PREV) ? cpVal(r, CUR) / cpVal(r, PREV) - 1 : -Infinity)
+                    : cpSortKey === 'diff' ? cpVal(r, CUR) - cpVal(r, PREV)
+                    : cpVal(r, cpSortKey);
+    return [...cpData.rows].sort((a, b) => cpSortDir === 'desc' ? pick(b) - pick(a) : pick(a) - pick(b));
+  }
+
+  function cpSortBtn(text, key) {
+    const b = document.createElement('button');
+    b.textContent = text;
+    if (cpSortKey === key) b.dataset.dir = cpSortDir;
+    b.onclick = () => {
+      if (cpSortKey === key) cpSortDir = cpSortDir === 'desc' ? 'asc' : 'desc';
+      else { cpSortKey = key; cpSortDir = 'desc'; }
+      cpRender();
+    };
+    return b;
+  }
+
+  function cpRender() {
+    const months = cpData.months, wdCount = cpData.wdCount;
+    const PREV = months[1], CUR = cpData.current;
+
+    document.getElementById('cp-m-cum').setAttribute('aria-pressed', cpMode === 'cum');
+    document.getElementById('cp-m-wd').setAttribute('aria-pressed', cpMode === 'wd');
+    // 데이터가 없으면 영업일차가 0 이라 "0영업일차까지" 같은 문구가 나온다
+    document.getElementById('cp-basis').textContent = !wdCount
+      ? (cpMode === 'wd' ? '동일 영업일 비교' : '월 마감 기준')
+      : cpMode === 'wd'
+        ? (cpData.monthDone ? `${cpLabel(CUR)} 마감 · 각 달 마지막 영업일까지`
+                            : `각 달 ${wdCount}영업일차까지 누적`)
+        : cpData.monthDone
+          ? `월 마감 기준 · ${cpLabel(CUR)} 마감 완료`
+          : `월 마감 기준 · ${cpLabel(CUR)}은 ${wdCount}영업일차까지 실적`;
+
+    // 모든 열 고정폭. 표 폭 = 열 너비 합이라 남는 공간이 생기지 않는다.
+    document.getElementById('cp-cols').innerHTML =
+      '<col style="width:var(--w-name)">' +
+      months.map(() => '<col style="width:var(--w-month)">').join('') +
+      '<col style="width:var(--w-diff)"><col style="width:var(--w-chg)">';
+
+    const tr = document.getElementById('cp-thead');
+    tr.innerHTML = '';
+    const th0 = document.createElement('th');
+    th0.textContent = '거래처';
+    tr.appendChild(th0);
+    months.forEach(m => {
+      const th = document.createElement('th');
+      th.appendChild(cpSortBtn(cpLabel(m) + (m === CUR ? ' ●' : ''), m));
+      tr.appendChild(th);
+    });
+    // 증감액·증감율은 한 칸(colspan 2)으로 묶고 위에 기준 달을 얹는다
+    const gth = document.createElement('th');
+    gth.className = 'sep grp2'; gth.colSpan = 2;
+    const sup = document.createElement('span');
+    sup.className = 'sup'; sup.textContent = `${cpLabel(PREV)} 대비`;
+    const subs = document.createElement('span');
+    subs.className = 'subs';
+    subs.appendChild(cpSortBtn('증감액', 'diff'));
+    subs.appendChild(cpSortBtn('증감율', 'chg'));
+    gth.append(sup, subs);
+    tr.appendChild(gth);
+
+    const rows = cpSorted();
+
+    // 합계는 표시 개수와 무관하게 전체 기준
+    let th = `<th>합계 · ${rows.length}곳</th>`;
+    months.forEach(m => {
+      th += `<th class="${m === CUR ? 'cur' : ''}">${cpFmt(rows.reduce((s, r) => s + cpVal(r, m), 0))}</th>`;
+    });
+    const tp = rows.reduce((s, r) => s + cpVal(r, PREV), 0);
+    const tc = rows.reduce((s, r) => s + cpVal(r, CUR), 0);
+    const trt = tp ? tc / tp - 1 : null;
+    th += `<th class="sep ${cpCls(tc - tp)}">${cpSigned(tc - tp)}</th>`;
+    th += `<th class="${cpCls(trt)}">${trt === null ? '-' : cpPct(trt)}</th>`;
+    document.getElementById('cp-ttotal').innerHTML = th;
+
+    const tb = document.getElementById('cp-tbody');
+    tb.innerHTML = '';
+    (cpExpanded ? rows : rows.slice(0, CP_TOP)).forEach(r => {
+      const dv = cpVal(r, CUR) - cpVal(r, PREV);
+      const c  = cpVal(r, PREV) ? cpVal(r, CUR) / cpVal(r, PREV) - 1 : null;
+      const row = document.createElement('tr');
+      row.innerHTML =
+        `<td title="${r.name}">${r.name}</td>` +
+        months.map(m => `<td class="${m === CUR ? 'cur' : ''}">${cpFmt(cpVal(r, m))}</td>`).join('') +
+        `<td class="chg sep ${cpCls(dv)}">${cpSigned(dv)}</td>` +
+        `<td class="chg ${cpCls(c)}">${c === null ? '-' : cpPct(c)}</td>`;
+      tb.appendChild(row);
+    });
+
+    document.getElementById('cp-count').textContent =
+      cpExpanded ? `전체 ${rows.length}곳` : `상위 ${CP_TOP}곳 / 전체 ${rows.length}곳`;
+    const more = document.getElementById('cp-more');
+    more.style.display = rows.length > CP_TOP ? '' : 'none';
+    more.textContent = cpExpanded ? '접기' : `더 보기 (${rows.length - CP_TOP}곳)`;
+
+    // 합계 줄의 고정 위치는 머리글 실측 높이로 맞춘다.
+    // 상수로 박으면 글꼴·확대 배율에 따라 어긋나 스크롤할 때 밀린다.
+    requestAnimationFrame(() => {
+      const h = tr.getBoundingClientRect().height;
+      document.querySelectorAll('#cp-table thead tr.total th').forEach(t => { t.style.top = h + 'px'; });
+    });
   }
 
   function closeSalesDayPopup() {
@@ -2480,12 +2879,34 @@
       if (page.length < PAGE) break;
       from += PAGE;
     }
+    // 거래처별 집계 (품목/거래처 토글용)
+    let custData = [];
+    from = 0;
+    while (true) {
+      const { data: page, error } = await sb.from('sales_customer')
+        .select('sale_date,customer_name,customer_code,amount,returns')
+        .gte('sale_date', first).lte('sale_date', last)
+        .range(from, from + PAGE - 1);
+      if (error || !page || page.length === 0) break;
+      custData.push(...page);
+      if (page.length < PAGE) break;
+      from += PAGE;
+    }
+
     salesData = {}; returnsData = {};
     (data || []).forEach(r => { salesData[r.sale_date] = r.amount; returnsData[r.sale_date] = r.returns || 0; });
     salesDetailData = {};
     detailData.forEach(r => {
       if (!salesDetailData[r.sale_date]) salesDetailData[r.sale_date] = [];
       salesDetailData[r.sale_date].push({ product: r.product, amount: r.amount || 0, returns: r.returns || 0 });
+    });
+    salesCustomerData = {};
+    custData.forEach(r => {
+      if (!salesCustomerData[r.sale_date]) salesCustomerData[r.sale_date] = [];
+      salesCustomerData[r.sale_date].push({
+        name: r.customer_name || r.customer_code,
+        amount: r.amount || 0, returns: r.returns || 0
+      });
     });
   }
 
