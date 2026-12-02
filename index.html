@@ -1863,6 +1863,10 @@
   #cp-more { font:inherit; font-size:11.5px; font-weight:600; color:var(--cp-accent);
              background:var(--cp-sub); border:1px solid var(--border); border-radius:7px;
              padding:5px 14px; cursor:pointer; }
+  /* 팝업 안에서 끝까지 스크롤해도 뒤 배경으로 넘어가지 않게 한다 */
+  #cust-pivot-popup, #sales-day-popup { overscroll-behavior: contain; }
+  #cp-scroll, #sales-day-popup > div { overscroll-behavior: contain; }
+
   #cp-empty { padding:28px 16px; font-size:12px; color:var(--text-muted); text-align:center; line-height:1.7; }
 
   /* ── 모바일 (기본 규칙 뒤에 와야 width 재정의가 확실히 적용된다) ── */
@@ -2218,6 +2222,7 @@
     renderTop5();
 
     document.getElementById('sales-day-popup').style.display = '';
+    syncSalesScrollLock();
   }
 
   // ── 당일/누적 Top5 — 품목 · 거래처 공통 렌더러 ─────────────────────────────
@@ -2340,6 +2345,7 @@
   async function openCustPivot() {
     const monthKey = `${curYear}-${pad(curMonth + 1)}`;
     document.getElementById('cust-pivot-popup').style.display = '';
+    syncSalesScrollLock();
     // 열 때마다 초기화 (품목/거래처 토글과 같은 규칙).
     // 캐시된 달을 다시 열 때도 적용되어야 하므로 아래 if 블록 밖에 둔다.
     cpExpanded = false; cpMode = 'cum'; cpSortDir = 'desc';
@@ -2371,6 +2377,15 @@
 
   function closeCustPivot() {
     document.getElementById('cust-pivot-popup').style.display = 'none';
+    syncSalesScrollLock();
+  }
+
+  // 매출 팝업(날짜 / 거래처 추이)이 하나라도 열려 있으면 뒤 배경 스크롤을 막는다.
+  // 거래처 추이를 닫아도 날짜 팝업이 남아 있을 수 있으므로 둘을 함께 본다.
+  function syncSalesScrollLock() {
+    const open = ['sales-day-popup', 'cust-pivot-popup']
+      .some(id => document.getElementById(id).style.display !== 'none');
+    document.body.style.overflow = open ? 'hidden' : '';
   }
 
   function setCustPivotMode(m) { cpMode = m; if (cpData) cpRender(); }
@@ -2542,6 +2557,7 @@
 
   function closeSalesDayPopup() {
     document.getElementById('sales-day-popup').style.display = 'none';
+    syncSalesScrollLock();
   }
 
   function toggleSalesSection(id) {
