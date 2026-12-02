@@ -1819,7 +1819,16 @@
     border-collapse:separate; border-spacing:0; font-size:11.5px; table-layout:fixed;
     width:100%;
   }
-  #cust-pivot-popup th, #cust-pivot-popup td { padding:6px 9px; white-space:nowrap; }
+  /* 어떤 글꼴·기기에서도 내용이 표를 넓히지 못하게 모든 셀을 잘라낸다.
+     table-layout:fixed 는 열 너비만 고정할 뿐, 넘친 내용은 밖으로 삐져나와
+     스크롤 영역을 넓히고 가로 스크롤을 만든다. */
+  #cust-pivot-popup th, #cust-pivot-popup td {
+    padding:6px 9px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  /* 2단 머리글은 안쪽 구분선이 있어 잘라내면 안 된다 */
+  #cp-table th.grp2 { overflow:visible; }
+  /* 표가 스크롤 영역보다 넓어지는 일 자체를 막는 보루 */
+  #cp-scroll { overflow-x:hidden; }
   #cp-table thead th { position:sticky; z-index:3; background:var(--cp-head);
                        font-weight:600; color:var(--text-muted); text-align:right; }
   #cp-table thead th:first-child { text-align:left; left:0; z-index:4; overflow:hidden; text-overflow:ellipsis; }
@@ -1878,7 +1887,7 @@
     #cp-card { width:calc(100vw - 24px); }
     #cust-pivot-popup { --w-name:auto; --w-month:54px; --w-diff:60px; --w-chg:44px; }
     #cp-table { width:100%; font-size:10px; }
-    #cust-pivot-popup th, #cust-pivot-popup td { padding:6px 5px; }
+    #cust-pivot-popup th, #cust-pivot-popup td { padding:6px 4px; }
     #cp-bar .seg button { font-size:10.5px; padding:4px 10px; }
     #cp-bar .basis, #cp-basis, #cp-count, #cp-more { font-size:10.5px; }
     #cp-scroll { max-height:360px; }
@@ -1887,7 +1896,7 @@
   body.simulate-mobile #cp-card { width:calc(390px - 24px); }
   body.simulate-mobile #cust-pivot-popup { --w-name:auto; --w-month:54px; --w-diff:60px; --w-chg:44px; }
   body.simulate-mobile #cp-table { width:100%; font-size:10px; }
-  body.simulate-mobile #cust-pivot-popup th, body.simulate-mobile #cust-pivot-popup td { padding:6px 5px; }
+  body.simulate-mobile #cust-pivot-popup th, body.simulate-mobile #cust-pivot-popup td { padding:6px 4px; }
   body.simulate-mobile #cp-bar .seg button, body.simulate-mobile #cp-basis,
   body.simulate-mobile #cp-count, body.simulate-mobile #cp-more { font-size:10.5px; }
   body.simulate-mobile #cp-scroll { max-height:360px; }
