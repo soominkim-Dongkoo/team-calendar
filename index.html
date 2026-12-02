@@ -1795,14 +1795,6 @@
     --cp-accent:#4361ee; --cp-up:#2f855a; --cp-down:#c53030;
   }
   /* 모바일은 거래처 열이 sticky 라 좁혀야 숫자 열이 보인다 */
-  @media (max-width: 560px) {
-    #cust-pivot-popup { --w-name:92px; --w-month:62px; --w-diff:72px; --w-chg:54px; }
-    #cust-pivot-popup th, #cust-pivot-popup td { padding:6px 7px; }
-    #cp-scroll { max-height:360px; }
-  }
-  body.simulate-mobile #cust-pivot-popup { --w-name:92px; --w-month:62px; --w-diff:72px; --w-chg:54px; }
-  body.simulate-mobile #cust-pivot-popup th, body.simulate-mobile #cust-pivot-popup td { padding:6px 7px; }
-  body.simulate-mobile #cp-scroll { max-height:360px; }
 
   #cp-card {
     position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
@@ -1872,6 +1864,29 @@
              background:var(--cp-sub); border:1px solid var(--border); border-radius:7px;
              padding:5px 14px; cursor:pointer; }
   #cp-empty { padding:28px 16px; font-size:12px; color:var(--text-muted); text-align:center; line-height:1.7; }
+
+  /* ── 모바일 (기본 규칙 뒤에 와야 width 재정의가 확실히 적용된다) ── */
+  @media (max-width: 560px) {
+    /* 모바일: 숫자 열만 고정하고 거래처 열(auto)이 남는 폭을 받는다.
+       표를 100% 로 두면 화면이 좁든 넓든 가로 스크롤이 생기지 않는다. */
+    /* 카드가 fit-content 면 width:auto 열의 내용 폭을 0 으로 쳐서
+       카드가 숫자 열 합까지 쪼그라들고 거래처 열이 사라진다. 화면 폭을 쓰게 한다. */
+    #cp-card { width:calc(100vw - 24px); }
+    #cust-pivot-popup { --w-name:auto; --w-month:54px; --w-diff:60px; --w-chg:44px; }
+    #cp-table { width:100%; font-size:10px; }
+    #cust-pivot-popup th, #cust-pivot-popup td { padding:6px 5px; }
+    #cp-bar .seg button { font-size:10.5px; padding:4px 10px; }
+    #cp-bar .basis, #cp-basis, #cp-count, #cp-more { font-size:10.5px; }
+    #cp-scroll { max-height:360px; }
+  }
+
+  body.simulate-mobile #cp-card { width:calc(390px - 24px); }
+  body.simulate-mobile #cust-pivot-popup { --w-name:auto; --w-month:54px; --w-diff:60px; --w-chg:44px; }
+  body.simulate-mobile #cp-table { width:100%; font-size:10px; }
+  body.simulate-mobile #cust-pivot-popup th, body.simulate-mobile #cust-pivot-popup td { padding:6px 5px; }
+  body.simulate-mobile #cp-bar .seg button, body.simulate-mobile #cp-basis,
+  body.simulate-mobile #cp-count, body.simulate-mobile #cp-more { font-size:10.5px; }
+  body.simulate-mobile #cp-scroll { max-height:360px; }
 </style>
 <div id="cust-pivot-popup" style="display:none; position:fixed; inset:0; z-index:320; background:rgba(0,0,0,0.35);" onclick="closeCustPivot()">
   <div id="cp-card" onclick="event.stopPropagation()">
@@ -2136,8 +2151,7 @@
   let returnsData = {};
   let salesDetailData = {}; // { dateStr: [{product, amount, returns}] }
   let salesCustomerData = {}; // { dateStr: [{name, amount, returns}] }
-  let top5Mode = 'product';   // 'product' | 'customer' — 당일·누적 Top5 공통 기준
-  try { top5Mode = localStorage.getItem('salesTop5Mode') || 'product'; } catch (e) {}
+  let top5Mode = 'product';   // 'product' | 'customer' — 팝업을 열 때마다 품목으로 초기화
   let _t5Date = null, _t5HasPrior = false;   // 토글 시 다시 그리기 위해 보관
   let salesDisplayState = { daily: true, cumulative: true };
 
@@ -2200,6 +2214,7 @@
     }
 
     _t5Date = dateStr; _t5HasPrior = hasPrior;
+    top5Mode = 'product';          // 열 때마다 품목부터
     renderTop5();
 
     document.getElementById('sales-day-popup').style.display = '';
@@ -2222,7 +2237,6 @@
 
   function setTop5Mode(m) {
     top5Mode = m;
-    try { localStorage.setItem('salesTop5Mode', m); } catch (e) {}
     if (_t5Date) renderTop5();
   }
 
