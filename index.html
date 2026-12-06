@@ -3750,6 +3750,19 @@
     }
   }
 
+  // 스크래퍼가 다우오피스 로그인에 실패하면 비밀번호를 '1234' 로 되돌린다.
+  // 그 경우 저장된 세션을 끊어야, 다시 로그인하면서 설정 화면을 거쳐
+  // 새 비밀번호를 받을 수 있다. 조회가 실패하면 세션을 건드리지 않는다.
+  async function daouPasswordWasReset() {
+    if (!currentUser) return false;
+    try {
+      const { data, error } = await sb.from('users')
+        .select('password').eq('user_id', currentUser.user_id).maybeSingle();
+      if (error || !data) return false;
+      return data.password === '1234';
+    } catch { return false; }
+  }
+
   function logout() {
     localStorage.removeItem('calUser');
     sessionStorage.removeItem('calUser');
@@ -5033,7 +5046,14 @@
     document.getElementById('login-overlay').classList.add('open');
     hideLoader();
   } else {
-    (async () => { await enrichCurrentUser(); await loadAndRender(curYear, curMonth); hideLoader(); })();
+    (async () => {
+      if (await daouPasswordWasReset()) {
+        logout();
+        hideLoader();
+        return;
+      }
+      await enrichCurrentUser(); await loadAndRender(curYear, curMonth); hideLoader();
+    })();
   }
 
   if ('serviceWorker' in navigator) {

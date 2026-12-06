@@ -46,6 +46,23 @@ def load_scrape_targets():
         targets.append(u)
     return targets
 
+def disable_scraping(user_id, reason):
+    """로그인 실패 시 비밀번호를 초기값('1234')으로 되돌린다.
+
+    '1234' 는 이미 세 곳에서 "재설정 필요" 마커로 쓰인다.
+      - 이 스크래퍼: 대상에서 제외 (다음 회차부터 로그인 시도 안 함)
+      - check_login RPC: needs_setup=true → 앱이 비밀번호 설정 화면을 띄움
+      - completeSetup: 다우오피스로 검증한 뒤 저장 → 스크래핑 자동 재개
+    몇 번 틀리면 계정이 잠기는지 알 수 없으므로 한 번만 실패해도 멈춘다.
+    """
+    try:
+        supabase_admin.table("users").update({"password": "1234"}).eq("user_id", user_id).execute()
+        print(f"  [{user_id}] 스크래핑 중단 — {reason}. "
+              f"본인이 앱에서 비밀번호를 다시 입력하면 재개됩니다.")
+    except Exception as e:
+        print(f"  [{user_id}] 중단 처리 실패: {e}")
+
+
 def load_existing_doc_ids(owner_user_id):
     res = supabase.table("leave_records").select("doc_id").eq("owner_user_id", owner_user_id).execute()
     return {row["doc_id"] for row in (res.data or [])}
@@ -455,7 +472,8 @@ def scrape_user(user_id, password, folders, existing_doc_ids, processed_cancel_i
         try:
             page.wait_for_url(lambda u: "/login" not in u, timeout=15000)
         except Exception:
-            print(f"  [{user_id}] 로그인 실패 — 비밀번호 확인 필요")
+            # 계정 잠김을 막으려면 재시도하면 안 된다. 한 번 실패하면 바로 멈춘다.
+            disable_scraping(user_id, "로그인 실패")
             browser.close()
             return 0, 0
         page.wait_for_timeout(2000)

@@ -47,12 +47,30 @@ def get_credential():
     return FIXED_USER_ID, pw
 
 
+def disable_scraping(user_id, reason):
+    """로그인 실패 시 비밀번호를 초기값('1234')으로 되돌려 재시도를 막는다.
+
+    몇 번 틀리면 계정이 잠기는지 알 수 없으므로 한 번만 실패해도 멈춘다.
+    '1234' 가 되면 check_login RPC 가 needs_setup=true 를 돌려주어
+    본인이 앱을 열었을 때 비밀번호 설정 화면이 뜨고, 다우오피스로 검증된
+    새 비밀번호가 저장되면 다시 돌아간다.
+    """
+    try:
+        supabase_admin.table('users').update({'password': '1234'}).eq('user_id', user_id).execute()
+        print(f'[{user_id}] 스크래핑 중단 — {reason}. '
+              f'본인이 앱에서 비밀번호를 다시 입력하면 재개됩니다.')
+    except Exception as e:
+        print(f'[{user_id}] 중단 처리 실패: {e}')
+
+
 def login():
     uid, pw = get_credential()
     s = requests.Session()
     s.headers['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
     r = s.post(f'{BASE}/api/login', json={'username': uid, 'password': pw})
     if r.status_code != 200:
+        # 계정 잠김을 막으려면 재시도하면 안 된다. 한 번 실패하면 바로 멈춘다.
+        disable_scraping(uid, f'로그인 실패 ({r.status_code})')
         raise RuntimeError(f'로그인 실패 ({r.status_code})')
     return s
 
