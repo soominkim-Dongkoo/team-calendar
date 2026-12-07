@@ -1570,7 +1570,7 @@
       <label for="login-keep" style="font-size:12px;color:var(--text-muted);cursor:pointer;">로그인 유지</label>
     </div>
     <div class="login-error" id="login-error"></div>
-    <button class="btn-login" onclick="doLogin()">로그인</button>
+    <button class="btn-login" id="login-btn" onclick="doLogin()">로그인</button>
   </div>
 </div>
 
@@ -1670,7 +1670,7 @@
 </div>
 
 
-<!-- 초기 설정 팝업 (첫 로그인: 비밀번호 1234) -->
+<!-- 비밀번호 설정 팝업 (password 가 '1234' 인 채로 로그인했을 때의 예비 경로) -->
 <div id="setup-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:3000;align-items:center;justify-content:center;">
   <div class="setup-box">
     <h2>초기 비밀번호 안내</h2>
@@ -3639,6 +3639,15 @@
     }
   }
 
+  // 스크래퍼가 로그인 실패로 되돌려 둔 상태인지 (password 가 평문 마커 '1234')
+  async function isResetAccount(userId) {
+    try {
+      const { data, error } = await sb.from('users')
+        .select('password').eq('user_id', userId).maybeSingle();
+      return !error && !!data && data.password === '1234';
+    } catch { return false; }
+  }
+
   async function doLogin() {
     const id = document.getElementById('login-id').value.trim();
     const pw = document.getElementById('login-pw').value;
@@ -3646,7 +3655,31 @@
     errEl.textContent = '';
     if (!id || !pw) { errEl.textContent = '사번과 비밀번호를 입력해주세요.'; return; }
 
-    const { data, error } = await sb.rpc('check_login', { p_id: id, p_pw: pw });
+    let { data, error } = await sb.rpc('check_login', { p_id: id, p_pw: pw });
+
+    // 저장된 비밀번호가 초기값('1234')인 계정은 스크래퍼가 로그인에 실패해
+    // 중단시킨 상태다. 본인은 '1234' 를 알 수 없으므로, 입력값을 새 비밀번호로
+    // 보고 다우오피스에 직접 확인한 뒤 맞으면 갱신해서 그대로 통과시킨다.
+    // 초기화된 계정에서만 시도한다 — 모든 로그인 실패마다 다우오피스를 두드리면
+    // 오타 몇 번으로 계정이 잠긴다.
+    if ((error || !data) && await isResetAccount(id)) {
+      const btn = document.getElementById('login-btn');
+      if (btn) { btn.disabled = true; btn.textContent = '확인 중...'; }
+      try {
+        const res = await fetch(`${RESERVE_BASE}/api/daou_login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: id, password: pw }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.ok) {
+          const r = await sb.rpc('set_daou_password', { p_user_id: id, p_plain: pw });
+          if (!r.error) ({ data, error } = await sb.rpc('check_login', { p_id: id, p_pw: pw }));
+        }
+      } catch {}
+      if (btn) { btn.disabled = false; btn.textContent = '로그인'; }
+    }
+
     if (error || !data) {
       errEl.textContent = '사번 또는 비밀번호가 올바르지 않습니다.';
       return;
@@ -5295,7 +5328,7 @@
         <td style="text-align:center"><input type="checkbox" ${u.is_admin ? 'checked' : ''} onchange="updateUserField('${u.user_id}','is_admin',this.checked)"></td>
         <td style="text-align:center"><input type="checkbox" ${u.sales_notify ? 'checked' : ''} onchange="updateUserField('${u.user_id}','sales_notify',this.checked)"></td>
         <td style="text-align:center"><input type="checkbox" ${u.can_view_forecast ? 'checked' : ''} onchange="updateUserField('${u.user_id}','can_view_forecast',this.checked)"></td>
-        <td><button class="btn-sact" onclick="resetPassword('${u.user_id}')" title="1234로 초기화 → 다음 로그인 시 다우오피스 재인증">초기화</button></td>
+        <td><button class="btn-sact" onclick="resetPassword('${u.user_id}')" title="저장된 비밀번호 삭제 → 다음 로그인 때 다우오피스로 재확인">초기화</button></td>
         <td style="display:flex;gap:5px;padding:9px 6px">
           <button class="btn-sact" onclick="editUser('${u.user_id}')">수정</button>
           <button class="btn-sdel" onclick="deleteUser('${u.user_id}','${u.name}')">삭제</button>
@@ -5450,10 +5483,10 @@
   }
 
   async function resetPassword(userId) {
-    if (!confirm(`[${userId}] 비밀번호를 1234로 초기화할까요?\n다음 로그인 시 다우오피스 비밀번호를 다시 설정하게 됩니다.`)) return;
+    if (!confirm(`[${userId}] 저장된 비밀번호를 지울까요?\n본인이 다우오피스 비밀번호로 다시 로그인하면 자동으로 저장됩니다.`)) return;
     const { error } = await sb.from('users').update({ password: '1234' }).eq('user_id', userId);
     if (error) { alert('초기화 실패: ' + error.message); return; }
-    alert('비밀번호가 1234로 초기화되었습니다.');
+    alert('저장된 비밀번호를 지웠습니다.\n본인이 다우오피스 비밀번호로 로그인하면 다시 저장됩니다.');
     await loadSettingsUsers();
   }
 
@@ -5557,7 +5590,7 @@
       </div>`;
 
     document.getElementById('user-add-section').style.display = 'none';
-    alert(`${name} 계정이 추가되었습니다. (초기 비밀번호: 1234)`);
+    alert(`${name} 계정이 추가되었습니다.\n본인의 다우오피스 비밀번호로 바로 로그인하면 됩니다.`);
     await loadSettingsUsers();
   }
 
@@ -5714,7 +5747,7 @@
         <div class="user-add-field">
           <label>비밀번호</label>
           <div class="uaf-val" style="padding-top:8px;">
-            <span style="font-size:12px;color:var(--text-muted)">초기 비밀번호 <strong>1234</strong>로 설정됩니다. 첫 로그인 시 다우오피스 비밀번호로 변경됩니다.</span>
+            <span style="font-size:12px;color:var(--text-muted)">본인의 <strong>다우오피스 비밀번호</strong>로 바로 로그인합니다. 첫 로그인 때 다우오피스로 확인한 뒤 저장됩니다.</span>
           </div>
         </div>
         <div class="user-add-field" style="border:none">
