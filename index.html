@@ -3192,10 +3192,14 @@
     const zoneWeights = fcComputeZoneWeights(train, FC.APPLY_MONTHS.has(month) ? month : null);
     const est = fcSmoothed(wdDict, fcHistory, fcMonthMeta, train, Cref, year, month, nAvail, lateWd, zoneWeights);
     if (isNaN(est) || est <= 0) return null;
-    // 표시 위치: 해당 달의 마지막 평일 (데이터 유무 무관)
+    // 표시 위치: 해당 달의 마지막 영업일 (데이터 유무 무관).
+    // 주말뿐 아니라 공휴일·회사 휴무(연말휴가 등)도 건너뛴다.
     let _ld = new Date(year, jsMonth + 1, 0);
-    while (_ld.getDay() === 0 || _ld.getDay() === 6) _ld.setDate(_ld.getDate() - 1);
-    const lastDate = `${year}-${pad(jsMonth + 1)}-${pad(_ld.getDate())}`;
+    const _key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const _off = d => d.getDay() === 0 || d.getDay() === 6
+                   || !!HOLIDAYS[_key(d)] || !!customHolidays[_key(d)];
+    while (_ld.getMonth() === jsMonth && _off(_ld)) _ld.setDate(_ld.getDate() - 1);
+    const lastDate = _key(_ld);
     return { nAvail, estimated: est, lastDate };
   }
 
