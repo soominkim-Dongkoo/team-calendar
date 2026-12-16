@@ -24,3 +24,15 @@ drop policy if exists sales_customer_read on sales_customer;
 create policy sales_customer_read on sales_customer
   for select to anon, authenticated
   using (current_setting('request.headers', true)::json ->> 'x-app-token' = 'dkbio-cal-2026');
+
+-- 업로더가 기간을 지우고 다시 넣으므로 insert/delete 권한도 필요하다.
+-- (읽기 정책만 있으면 업로드가 401 로 실패한다)
+drop policy if exists sales_customer_insert on sales_customer;
+create policy sales_customer_insert on sales_customer
+  for insert to anon, authenticated
+  with check (current_setting('request.headers', true)::json ->> 'x-app-token' = 'dkbio-cal-2026');
+
+drop policy if exists sales_customer_delete on sales_customer;
+create policy sales_customer_delete on sales_customer
+  for delete to anon, authenticated
+  using (current_setting('request.headers', true)::json ->> 'x-app-token' = 'dkbio-cal-2026');
